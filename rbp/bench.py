@@ -1,3 +1,4 @@
+
 """Run every case and compare the agent's answer with the hidden truth."""
 import json
 import time
@@ -27,6 +28,8 @@ def run(planner):
         state = start_state(run_id, lab.RUNBOOKS / f"{case['runbook']}.md", env)
         agent.invoke(state, {"configurable": {"thread_id": run_id}, "recursion_limit": 100})
         final = agent.get_state({"configurable": {"thread_id": run_id}}).values
+
+
         result = verdict(case, final["status"], seen[-1])
         rows.append({"case": case["name"], "goal": case["goal"], "status": final["status"], "result": result,
                      "plans": final["plans"], "seconds": round(time.time() - started, 1),

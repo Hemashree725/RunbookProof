@@ -13,7 +13,7 @@
       "status": "healthy",
       "result": "ok",
       "plans": 0,
-      "seconds": 1.9,
+      "seconds": 1.4,
       "reason": "Every step works"
     },
     {
@@ -22,7 +22,7 @@
       "status": "healthy",
       "result": "ok",
       "plans": 0,
-      "seconds": 1.3,
+      "seconds": 1.4,
       "reason": "Every step works"
     },
     {
@@ -31,7 +31,7 @@
       "status": "healthy",
       "result": "ok",
       "plans": 0,
-      "seconds": 0.7,
+      "seconds": 0.6,
       "reason": "Every step works"
     },
     {
@@ -40,7 +40,7 @@
       "status": "healthy",
       "result": "ok",
       "plans": 0,
-      "seconds": 0.6,
+      "seconds": 1.0,
       "reason": "Every step works"
     },
     {
@@ -49,7 +49,7 @@
       "status": "healthy",
       "result": "ok",
       "plans": 0,
-      "seconds": 0.9,
+      "seconds": 1.4,
       "reason": "Every step works"
     },
     {
@@ -58,7 +58,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 2.7,
+      "seconds": 4.2,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -67,7 +67,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 2.2,
+      "seconds": 2.1,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -76,7 +76,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 2.4,
+      "seconds": 2.5,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -85,7 +85,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 2.6,
+      "seconds": 3.9,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -103,7 +103,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 1.8,
+      "seconds": 1.6,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -112,7 +112,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 2.7,
+      "seconds": 1.9,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -121,7 +121,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 1.1,
+      "seconds": 0.6,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -130,7 +130,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 2,
-      "seconds": 4.3,
+      "seconds": 3.0,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -139,7 +139,7 @@
       "status": "escalated",
       "result": "missed",
       "plans": 1,
-      "seconds": 2.4,
+      "seconds": 1.6,
       "reason": "Step 2: no name in the environment is close to the one that failed"
     },
     {
@@ -148,7 +148,7 @@
       "status": "escalated",
       "result": "missed",
       "plans": 1,
-      "seconds": 1.2,
+      "seconds": 0.9,
       "reason": "Step 1: no name in the environment is close to the one that failed"
     },
     {
@@ -157,7 +157,7 @@
       "status": "needs_review",
       "result": "ok",
       "plans": 1,
-      "seconds": 3.0,
+      "seconds": 2.3,
       "reason": "Fix tested, waiting for a human"
     },
     {
@@ -166,7 +166,7 @@
       "status": "escalated",
       "result": "ok",
       "plans": 3,
-      "seconds": 7.0,
+      "seconds": 4.8,
       "reason": "Step 2: no name in the environment is close to the one that failed"
     },
     {
@@ -175,7 +175,7 @@
       "status": "escalated",
       "result": "ok",
       "plans": 3,
-      "seconds": 4.1,
+      "seconds": 3.2,
       "reason": "Step 1: no name in the environment is close to the one that failed"
     },
     {
@@ -184,7 +184,7 @@
       "status": "escalated",
       "result": "ok",
       "plans": 1,
-      "seconds": 1.3,
+      "seconds": 1.4,
       "reason": "Step 3: no name in the environment is close to the one that failed"
     }
   ]
