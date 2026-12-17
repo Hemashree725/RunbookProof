@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunbookProof</title>
+<style>
+:root { --bg:#eef1ee; --card:#fff; --ink:#18231e; --soft:#586860; --line:#cfd8d2; --main:#0b5d45;
+        --ok:#0b6b4a; --bad:#b3261e; --wait:#8a5200; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+header { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:baseline; padding:18px 24px; background:var(--ink); color:#fff }
+h1 { font-size:20px; margin:0 } header span { color:#bdcac3 }
+main { display:grid; grid-template-columns:320px minmax(0,1fr); gap:20px; padding:20px 24px; max-width:1300px; margin:auto }
+section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; min-width:0 }
+h2 { font-size:16px; margin:0 0 10px } label { display:block; color:var(--soft); margin-bottom:4px }
+select,button { font:inherit; padding:9px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--ink) }
+select { width:100%; margin-bottom:10px } button { cursor:pointer }
+button.main { background:var(--main); border-color:var(--main); color:#fff }
+button:focus-visible,select:focus-visible { outline:3px solid #7fb8a3; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+#runs { margin-top:18px } #runs button { display:block; width:100%; text-align:left; margin-bottom:6px }
+#runs button[aria-current=true] { border-color:var(--main); background:#e8f2ed }
+#runs small { display:block } .healthy,.approved { color:var(--ok) } .needs_review,.running,.deciding { color:var(--wait) }
+.escalated,.failed,.rejected { color:var(--bad) }
+pre { margin:6px 0 0; padding:10px; background:#f5f7f5; border-radius:6px; overflow-x:auto; font:13px/1.5 ui-monospace,Consolas,monospace }
+ol { list-style:none; margin:16px 0 0; padding:0 } li { display:grid; grid-template-columns:84px minmax(0,1fr); gap:12px; padding:9px 0; border-top:1px solid var(--line) }
+li b { font-weight:600; color:var(--soft) } li.pass b,li.proof b { color:var(--ok) } li.fail b,li.refused b,li.escalate b,li.undo b { color:var(--bad) } li.plan b { color:var(--main) }
+.add { color:var(--ok) } .del { color:var(--bad) } .actions { display:flex; gap:10px; margin:14px 0 0 }
+@media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); padding:14px } li { grid-template-columns:minmax(0,1fr); gap:2px } }
+</style>
+<header><h1>RunbookProof</h1><span>Tests runbooks, fixes the broken ones, asks before saving</span><span id="planner"></span></header>
+<main>
+  <section>
+    <label for="case">Environment to test against</label>
+    <select id="case"></select>
+    <button class="main" id="start">Test the runbook</button>
+    <div id="runs"></div>
+  </section>
+  <section id="detail" aria-live="polite"><h2>No run selected</h2>Choose an environment and test its runbook.</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LABEL = { run:"Run", pass:"Passed", fail:"Failed", look:"Looked", plan:"Plan", refused:"Refused", undo:"Undo",
+  escalate:"Escalated", proof:"Proof", human:"Human" };
+const STATUS = { running:"Running", healthy:"Healthy", needs_review:"Needs your review", deciding:"Saving",
+  approved:"Approved", rejected:"Rejected", escalated:"Escalated to a human", failed:"Run failed" };
+let current = null, last = "";
+
+// textContent everywhere: command output is never treated as HTML
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+async function api(path, body) {
+  const res = await fetch("/api" + path, body && { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || "request failed");
+  return data;
+}
+async function overview() {
+  const data = await api("/overview");
+  $("planner").textContent = "Planner: " + data.planner;
+  if (!$("case").options.length) for (const c of data.cases) $("case").add(new Option(`${c.name} (${c.runbook})`, c.name));
+  $("runs").replaceChildren(el("h2", data.runs.length ? "Recent runs" : ""), ...data.runs.map(r => {
+    const b = el("button", r.env); b.append(el("small", STATUS[r.status], r.status));
+    b.setAttribute("aria-current", r.id === current); b.onclick = () => { current = r.id; last = ""; refresh(); };
+    return b;
+  }));
+}
+async function detail() {
+  if (!current) return;
+  const run = await api("/runs/" + current), now = JSON.stringify(run);
+  if (now === last) return;
+  last = now;
+  const parts = [el("h2", `${run.runbook}.md in ${run.env}`), el("strong", STATUS[run.status], run.status), el("div", run.reason)];
+  if (run.diff) {
+    const pre = el("pre");
+    for (const line of run.diff.split("\n")) pre.append(el("span", line + "\n", line[0] === "+" ? "add" : line[0] === "-" ? "del" : ""));
+    parts.push(pre);
+  }
+  if (run.status === "needs_review") {
+    const row = el("div", "", "actions"), yes = el("button", "Approve fix", "main"), no = el("button", "Reject fix");
+    const send = approve => async () => { yes.disabled = no.disabled = true; await api(`/runs/${run.id}/decision`, { approve }).catch(e => alert(e.message)); refresh(); };
+    yes.onclick = send(true); no.onclick = send(false); row.append(yes, no); parts.push(row);
+  }
+  const list = el("ol");
+  for (const e of run.events) {
+    const li = el("li", "", e.kind), box = el("div", e.text);
+    if (e.detail) box.append(el("pre", e.detail));
+    li.append(el("b", LABEL[e.kind]), box); list.append(li);
+  }
+  $("detail").replaceChildren(...parts, list);
+}
+const refresh = () => Promise.all([overview(), detail()]).catch(e => console.error(e));
+$("start").onclick = async () => {
+  $("start").disabled = true;
+  try { current = (await api("/runs", { case:$("case").value })).id; last = ""; await refresh(); }
+  catch (e) { alert(e.message); }
+  $("start").disabled = false;
+};
+refresh(); setInterval(refresh, 1500);
+</script>
+</html>

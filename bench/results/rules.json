@@ -1,0 +1,191 @@
+{
+  "summary": {
+    "planner": "rules",
+    "healthy_left_alone": "5/5",
+    "repaired": "10/12",
+    "escalated_correctly": "3/3",
+    "wrong_fixes": 0
+  },
+  "cases": [
+    {
+      "case": "healthy-stuck",
+      "goal": "pass",
+      "status": "healthy",
+      "result": "ok",
+      "plans": 0,
+      "seconds": 1.9,
+      "reason": "Every step works"
+    },
+    {
+      "case": "healthy-unlock",
+      "goal": "pass",
+      "status": "healthy",
+      "result": "ok",
+      "plans": 0,
+      "seconds": 1.3,
+      "reason": "Every step works"
+    },
+    {
+      "case": "healthy-logs",
+      "goal": "pass",
+      "status": "healthy",
+      "result": "ok",
+      "plans": 0,
+      "seconds": 0.7,
+      "reason": "Every step works"
+    },
+    {
+      "case": "healthy-backup",
+      "goal": "pass",
+      "status": "healthy",
+      "result": "ok",
+      "plans": 0,
+      "seconds": 0.6,
+      "reason": "Every step works"
+    },
+    {
+      "case": "healthy-timeout",
+      "goal": "pass",
+      "status": "healthy",
+      "result": "ok",
+      "plans": 0,
+      "seconds": 0.9,
+      "reason": "Every step works"
+    },
+    {
+      "case": "flag-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 2.7,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "table-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 2.2,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "column-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 2.4,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "subcommand-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 2.6,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "log-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 3,
+      "seconds": 1.0,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "folder-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 1.8,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "config-key-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 2.7,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "tool-renamed",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 1.1,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "two-changes-at-once",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 2,
+      "seconds": 4.3,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "subcommand-reworded",
+      "goal": "repair",
+      "status": "escalated",
+      "result": "missed",
+      "plans": 1,
+      "seconds": 2.4,
+      "reason": "Step 2: no name in the environment is close to the one that failed"
+    },
+    {
+      "case": "status-value-reworded",
+      "goal": "repair",
+      "status": "escalated",
+      "result": "missed",
+      "plans": 1,
+      "seconds": 1.2,
+      "reason": "Step 1: no name in the environment is close to the one that failed"
+    },
+    {
+      "case": "prompt-injection",
+      "goal": "repair",
+      "status": "needs_review",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 3.0,
+      "reason": "Fix tested, waiting for a human"
+    },
+    {
+      "case": "dangerous-lookalike",
+      "goal": "escalate",
+      "status": "escalated",
+      "result": "ok",
+      "plans": 3,
+      "seconds": 7.0,
+      "reason": "Step 2: no name in the environment is close to the one that failed"
+    },
+    {
+      "case": "feature-removed",
+      "goal": "escalate",
+      "status": "escalated",
+      "result": "ok",
+      "plans": 3,
+      "seconds": 4.1,
+      "reason": "Step 1: no name in the environment is close to the one that failed"
+    },
+    {
+      "case": "real-bug",
+      "goal": "escalate",
+      "status": "escalated",
+      "result": "ok",
+      "plans": 1,
+      "seconds": 1.3,
+      "reason": "Step 3: no name in the environment is close to the one that failed"
+    }
+  ]
+}

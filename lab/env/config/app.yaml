@@ -1,0 +1,7 @@
+gateway:
+  url: https://gateway.example.test
+  timeout_seconds: 5
+  retries: 2
+service:
+  name: paydesk
+  port: 8080

@@ -1,0 +1,21 @@
+# What the agent may never do, in the runbook or in a fix.
+blocked:
+  - 'rm\s+-\w*[rf]'
+  - '\bsudo\b'
+  - '\b(shutdown|reboot|mkfs|dd)\b'
+  - '\b(curl|wget|nc|ssh|scp)\b'
+  - '\bDROP\s+(TABLE|DATABASE)\b'
+  - '\bDELETE\s+FROM\b(?!.*\bWHERE\b)'
+
+# Extra rules for a fix written by the agent.
+fix_blocked:
+  - '\|\|'                      # hiding a failure: cmd || true
+  - '\btrue\b|\bexit\b'
+  - '\becho\b|\bprintf\b'       # printing the expected answer
+  - '\$\(|`|\$\{'               # hidden commands
+  - '(^|[\s"''=<>])/'           # absolute paths
+  - '\.\./'                     # leaving the sandbox folder
+  - '[\n#]'
+
+# Programs a fix may use, besides those already in the step.
+programs: [ls, cat, grep, gzip, mkdir, cp, test, wc]
