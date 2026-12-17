@@ -30,7 +30,8 @@ def run(planner):
         final = agent.get_state({"configurable": {"thread_id": run_id}}).values
 
 
-        result = verdict(case, final["status"], seen[-1])
+        is_error = "planner error:" in final.get("reason", "")
+        result = "error" if is_error else verdict(case, final["status"], seen[-1])
         rows.append({"case": case["name"], "goal": case["goal"], "status": final["status"], "result": result,
                      "plans": final["plans"], "seconds": round(time.time() - started, 1),
                      "reason": final["reason"]})

@@ -59,7 +59,6 @@ The exit code is 1 when a human should look, so it can run in CI. Each step is a
 
 ## Results
 
-`## Results
 
 `python main.py bench --planner rules` and `python main.py bench --planner llm` run 20 cases against PayDesk, a small payments service in `lab/`. Each case is checked by a hidden test the agent never sees.
 
