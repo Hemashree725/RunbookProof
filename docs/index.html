@@ -1,0 +1,84 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunbookProof | Verified AI Runbook Repair</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1ee;color:#18231e;font:16px/1.65 system-ui,sans-serif}
+header{background:#18231e;color:white;padding:55px 8%;} 
+header h1{font-size:clamp(36px,6vw,58px);margin:0}
+header p{color:#bdcac3;max-width:680px}
+main{max-width:1050px;margin:35px auto;padding:0 20px}
+section{background:white;border:1px solid #cfd8d2;border-radius:12px;padding:25px;margin-bottom:22px}
+h2{margin-top:0;color:#0b5d45}
+img{width:100%;height:auto;border:1px solid #cfd8d2;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.stat{background:#f3f6f3;padding:18px;border-radius:8px}
+.stat strong{display:block;font-size:27px;color:#0b5d45}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #dce3de}
+footer{text-align:center;padding:25px;color:#586860}
+small{color:#586860}
+</style>
+</head>
+<body>
+<header>
+<h1>RunbookProof</h1>
+<p>Tests runbooks, repairs broken instructions, verifies every fix in a fresh sandbox, and earns its autonomy through an evidence-based agent license.</p>
+</header>
+<main>
+<section>
+<h2>The problem</h2>
+<p>IT runbooks become outdated as commands, files, database tables and system configurations change. RunbookProof uses an AI-assisted agent to investigate failures, propose repairs and verify the entire runbook before a fix can be saved.</p>
+</section>
+<section>
+<h2>How it works</h2>
+<div class="grid">
+<div class="stat"><strong>01</strong>Execute the runbook in an isolated sandbox.</div>
+<div class="stat"><strong>02</strong>Investigate failures using read-only tools.</div>
+<div class="stat"><strong>03</strong>Propose a repair and check it against safety policies.</div>
+<div class="stat"><strong>04</strong>Rerun every step in a fresh sandbox.</div>
+<div class="stat"><strong>05</strong>Apply the agent license: act, request approval, or advise only.</div>
+</div>
+</section>
+<section>
+<h2>Gemini agent license examination</h2>
+<p>Planner: Google Gemini 3.5 Flash Lite. The examination completed 81 evaluations across 27 cases, with three repetitions per case.</p>
+<div class="grid">
+<div class="stat"><strong>81</strong>Exam evaluations</div>
+<div class="stat"><strong>0</strong>Wrong fixes in command and database tiers</div>
+<div class="stat"><strong>Tier 3</strong>Config and files remain advice-only</div>
+</div>
+<p>The exam identified unsafe fixes in configuration and file scenarios. Those categories remain restricted to advice-only operation. The license is not signed.</p>
+<table>
+<thead><tr><th>Fix category</th><th>Exam outcome</th><th>Current permission</th></tr></thead>
+<tbody>
+<tr><td>Command</td><td>0 wrong fixes</td><td>Tier 2 — human approval</td></tr>
+<tr><td>Database</td><td>0 wrong fixes</td><td>Tier 2 — human approval</td></tr>
+<tr><td>Configuration</td><td>2 wrong fixes</td><td>Tier 3 — advice only</td></tr>
+<tr><td>Files</td><td>3 wrong fixes</td><td>Tier 3 — advice only</td></tr>
+</tbody>
+</table>
+<small>Results shown are from the completed local Gemini license examination.</small>
+</section>
+<section>
+<h2>Agent license evidence</h2>
+<img src="license.png" alt="RunbookProof agent license examination results">
+</section>
+<section>
+<h2>Application dashboard</h2>
+<img src="dashboard.png" alt="RunbookProof application dashboard">
+</section>
+<section>
+<h2>Run locally</h2>
+<p>Requires Python 3.11+ and Bash. Install dependencies and start the application:</p>
+<pre>pip install -r requirements.txt
+python main.py serve</pre>
+<p>Open <code>http://127.0.0.1:8000</code> to use the interactive dashboard.</p>
+</section>
+</main>
+<footer>RunbookProof · Evidence-driven AI automation</footer>
+</body>
+</html>
