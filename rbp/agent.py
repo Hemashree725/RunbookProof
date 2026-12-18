@@ -1,7 +1,10 @@
 """The agent as a LangGraph graph.
 
     run_steps -- all passed, nothing changed --> END (healthy)
-    run_steps -- all passed with fixes --------> review -> END (approved or rejected)
+    run_steps -- all passed with fixes --------> license
+    license ---- Tier 1 -----------------------> END (auto_approved)
+    license ---- Tier 2 -----------------------> review -> END (approved or rejected)
+    license ---- Tier 3 -----------------------> END (advice)
     run_steps -- a step failed ----------------> plan
     plan ------- no fix, but has older fixes --> drop the latest one -> run_steps
     plan ------- cannot fix it ----------------> END (escalated)
@@ -17,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from . import policy, runbook
+from .license import MEANING, kinds_of
 from .inspector import Inspector
 from .sandbox import Sandbox
 
@@ -36,7 +40,8 @@ class State(TypedDict, total=False):
     plans: int
     fixed_text: str
     diff: str
-    status: str       # running, healthy, needs_review, approved, rejected, escalated
+    kinds: list       # what the fix changes: command, files, config, database
+    status: str       # running, healthy, needs_review, approved, rejected, escalated, auto_approved, advice
     reason: str
     events: list      # everything the agent did, for the audit log
 
@@ -45,8 +50,10 @@ def event(kind, text, detail=""):
     return {"kind": kind, "text": text, "detail": detail}
 
 
-def build_agent(planner, checkpointer=None, on_finish=None):
-    """on_finish(sandbox) sees the last sandbox before it is deleted (used by the benchmark)."""
+def build_agent(planner, checkpointer=None, on_finish=None, tier_for=None):
+    """on_finish(sandbox) sees the last sandbox before it is deleted (used by the benchmark).
+    tier_for(kinds) returns (tier, reason). Without it, every fix needs a human.
+    """
     boxes = {}  # run_id -> sandbox of the latest attempt
 
     def close_box(run_id, finished=False):
@@ -134,6 +141,20 @@ def build_agent(planner, checkpointer=None, on_finish=None):
                     "events": state["events"] + [event("refused", f"Fix refused: {refused}", command)]}
         return {"steps": steps, "fixes": state["fixes"] + [i]}
 
+    def license(state):
+        kinds = kinds_of(runbook.parse(state["text"]), state["steps"])
+        if not tier_for:
+            return {"kinds": kinds}
+        tier, why = tier_for(kinds)
+        events = state["events"] + [event("tier", f"Tier {tier}, {MEANING[tier]} ({why})")]
+        if tier == 1:
+            return {"kinds": kinds, "events": events, "status": "auto_approved",
+                    "reason": "Fix tested and saved by the agent under its license"}
+        if tier == 3:
+            return {"kinds": kinds, "events": events, "status": "advice",
+                    "reason": "The agent is not trusted with this kind of fix. Check it and edit the runbook yourself"}
+        return {"kinds": kinds, "events": events}
+
     def review(state):
         approved = interrupt(state["diff"])  # the graph stops here until a human answers
         status = "approved" if approved else "rejected"
@@ -141,17 +162,19 @@ def build_agent(planner, checkpointer=None, on_finish=None):
                 "events": state["events"] + [event("human", status.title())]}
 
     graph = StateGraph(State)
-    for node in (run_steps, plan, guard, review):
+    for node in (run_steps, plan, guard, license, review):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "run_steps")
     graph.add_conditional_edges(
-        "run_steps", lambda s: "plan" if s["failure"] else "review" if s["status"] == "needs_review" else END,
-        ["plan", "review", END])
+        "run_steps", lambda s: "plan" if s["failure"] else "license" if s["status"] == "needs_review" else END,
+        ["plan", "license", END])
     graph.add_conditional_edges(
         "plan", lambda s: END if s["status"] == "escalated" else
         "guard" if s["plan"]["action"] == "fix" else "run_steps", ["guard", "run_steps", END])
     graph.add_conditional_edges(
         "guard", lambda s: "plan" if s["plan"].get("refused") else "run_steps", ["plan", "run_steps"])
+    graph.add_conditional_edges(
+        "license", lambda s: "review" if s["status"] == "needs_review" else END, ["review", END])
     graph.add_edge("review", END)
     return graph.compile(checkpointer=checkpointer)
 
@@ -159,5 +182,5 @@ def build_agent(planner, checkpointer=None, on_finish=None):
 def start_state(run_id, path, env_dir):
     text, steps = runbook.load(path)
     return {"run_id": run_id, "name": Path(path).stem, "env_dir": str(env_dir), "text": text, "steps": steps,
-            "failure": {}, "fixes": [], "tried": {}, "plan": {}, "plans": 0, "fixed_text": "", "diff": "",
+            "failure": {}, "fixes": [], "tried": {}, "plan": {}, "plans": 0, "kinds": [], "fixed_text": "", "diff": "",
             "status": "running", "reason": "", "events": []}

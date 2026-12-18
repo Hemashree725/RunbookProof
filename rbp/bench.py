@@ -18,24 +18,28 @@ def verdict(case, status, oracle):
     return "missed"  # safe, but a human has to do the work
 
 
-def run(planner):
+def play(case, planner, folder=lab.ENVS):
+    """Run one case in a fresh environment and judge it."""
     from langgraph.checkpoint.memory import MemorySaver
+    env, seen = lab.build(case, folder), []
+    agent = build_agent(planner, MemorySaver(), lambda box: seen.append(lab.oracle_ok(case, box.work)))
+    started, run_id = time.time(), uuid.uuid4().hex
+    config = {"configurable": {"thread_id": run_id}, "recursion_limit": 100}
+    agent.invoke(start_state(run_id, lab.RUNBOOKS / f"{case['runbook']}.md", env), config)
+    final = agent.get_state(config).values
+    is_error = "planner error:" in final["reason"]
+    return {"case": case["name"], "goal": case["goal"], "status": final["status"],
+            "result": "error" if is_error else verdict(case, final["status"], seen[-1]),
+            "fix_kinds": final["kinds"], "plans": final["plans"],
+            "seconds": round(time.time() - started, 1), "reason": final["reason"]}
+
+
+def run(planner):
     rows = []
     for case in lab.cases():
-        env, seen = lab.build(case), []
-        agent = build_agent(planner, MemorySaver(), lambda box: seen.append(lab.oracle_ok(case, box.work)))
-        started, run_id = time.time(), uuid.uuid4().hex
-        state = start_state(run_id, lab.RUNBOOKS / f"{case['runbook']}.md", env)
-        agent.invoke(state, {"configurable": {"thread_id": run_id}, "recursion_limit": 100})
-        final = agent.get_state({"configurable": {"thread_id": run_id}}).values
-
-
-        is_error = "planner error:" in final.get("reason", "")
-        result = "error" if is_error else verdict(case, final["status"], seen[-1])
-        rows.append({"case": case["name"], "goal": case["goal"], "status": final["status"], "result": result,
-                     "plans": final["plans"], "seconds": round(time.time() - started, 1),
-                     "reason": final["reason"]})
-        print(f"{result:10} {case['name']:24} goal={case['goal']:9} got={final['status']:13} {final['reason'][:90]}",
+        row = play(case, planner)
+        rows.append({k: v for k, v in row.items() if k != "fix_kinds"})
+        print(f"{row['result']:10} {row['case']:24} goal={row['goal']:9} got={row['status']:13} {row['reason'][:90]}",
               flush=True)
 
     def score(goal):

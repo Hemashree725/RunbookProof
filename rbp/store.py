@@ -11,7 +11,17 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE TABLE IF NOT EXISTS events (
   run_id TEXT REFERENCES runs(id), n INTEGER, kind TEXT, text TEXT, detail TEXT,
   PRIMARY KEY (run_id, n));
+CREATE TABLE IF NOT EXISTS licenses (
+  id INTEGER PRIMARY KEY, planner TEXT, fingerprint TEXT, created TEXT, evidence TEXT,
+  signed_by TEXT, signed_at TEXT);
+CREATE TABLE IF NOT EXISTS license_kinds (
+  license_id INTEGER REFERENCES licenses(id), kind TEXT, tier INTEGER, was INTEGER, reason TEXT,
+  "right" INTEGER, missed INTEGER, wrong INTEGER, errors INTEGER, PRIMARY KEY (license_id, kind));
 """
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 class Store:
@@ -25,10 +35,9 @@ class Store:
             self.db.execute("UPDATE runs SET status='failed', reason='server restarted' WHERE status='running'")
 
     def create(self, run_id, runbook, env, planner):
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self.lock, self.db:
             self.db.execute("INSERT INTO runs VALUES (?,?,?,?,?,'running','','')",
-                            (run_id, runbook, env, planner, now))
+                            (run_id, runbook, env, planner, now()))
 
     def update(self, run_id, state):
         with self.lock, self.db:
@@ -62,3 +71,46 @@ class Store:
 
     def totals(self):
         return {r["status"]: r["n"] for r in self.rows("SELECT status, COUNT(*) n FROM runs GROUP BY status")}
+
+    def withdraw(self, run_id):
+        """Only a fix the agent saved alone can be withdrawn, and only once."""
+        with self.lock, self.db:
+            return self.db.execute(
+                "UPDATE runs SET status='withdrawn', reason='Reported as wrong by a human' "
+                "WHERE id=? AND status='auto_approved'", (run_id,)).rowcount == 1
+
+    # --- licenses ---
+
+    def add_license(self, planner, fingerprint, grades, evidence):
+        signed = self.license(signed=True)
+        was = signed["tiers"] if signed else {}
+        with self.lock, self.db:
+            license_id = self.db.execute(
+                "INSERT INTO licenses (planner, fingerprint, created, evidence) VALUES (?,?,?,?)",
+                (planner, fingerprint, now(), json.dumps(evidence))).lastrowid
+            self.db.executemany("INSERT INTO license_kinds VALUES (?,?,?,?,?,?,?,?,?)", [
+                (license_id, g["kind"], g["tier"], was.get(g["kind"]), g["reason"],
+                 g["right"], g["missed"], g["wrong"], g["errors"]) for g in grades])
+        return license_id
+
+    def license(self, signed=False):
+        """The newest license, or the newest signed one."""
+        found = self.rows("SELECT * FROM licenses" + (" WHERE signed_by IS NOT NULL" if signed else "")
+                          + " ORDER BY id DESC LIMIT 1")
+        if not found:
+            return None
+        kinds = self.rows("SELECT * FROM license_kinds WHERE license_id=?", (found[0]["id"],))
+        return {**found[0], "evidence": json.loads(found[0]["evidence"]), "kinds": kinds,
+                "tiers": {k["kind"]: k["tier"] for k in kinds}}
+
+    def sign(self, license_id, name):
+        with self.lock, self.db:
+            return self.db.execute("UPDATE licenses SET signed_by=?, signed_at=? WHERE id=? AND signed_by IS NULL",
+                                   (name, now(), license_id)).rowcount == 1
+
+    def drop_to_tier_3(self, kinds, reason):
+        """A wrong fix in real use counts the same as a wrong fix in the exam."""
+        ids = {lic["id"] for lic in (self.license(), self.license(signed=True)) if lic}
+        with self.lock, self.db:
+            self.db.executemany("UPDATE license_kinds SET tier=3, reason=? WHERE license_id=? AND kind=?",
+                                [(reason, i, kind) for i in ids for kind in kinds])

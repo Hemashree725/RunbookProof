@@ -20,30 +20,42 @@ button:focus-visible,select:focus-visible { outline:3px solid #7fb8a3; outline-o
 button:disabled { opacity:.5; cursor:default }
 #runs { margin-top:18px } #runs button { display:block; width:100%; text-align:left; margin-bottom:6px }
 #runs button[aria-current=true] { border-color:var(--main); background:#e8f2ed }
-#runs small { display:block } .healthy,.approved { color:var(--ok) } .needs_review,.running,.deciding { color:var(--wait) }
-.escalated,.failed,.rejected { color:var(--bad) }
+#runs small { display:block } .healthy,.approved,.auto_approved { color:var(--ok) } .needs_review,.running,.deciding { color:var(--wait) }
+.escalated,.failed,.rejected,.advice,.withdrawn { color:var(--bad) }
 pre { margin:6px 0 0; padding:10px; background:#f5f7f5; border-radius:6px; overflow-x:auto; font:13px/1.5 ui-monospace,Consolas,monospace }
 ol { list-style:none; margin:16px 0 0; padding:0 } li { display:grid; grid-template-columns:84px minmax(0,1fr); gap:12px; padding:9px 0; border-top:1px solid var(--line) }
-li b { font-weight:600; color:var(--soft) } li.pass b,li.proof b { color:var(--ok) } li.fail b,li.refused b,li.escalate b,li.undo b { color:var(--bad) } li.plan b { color:var(--main) }
+li b { font-weight:600; color:var(--soft) } li.pass b,li.proof b { color:var(--ok) } li.fail b,li.refused b,li.escalate b,li.undo b { color:var(--bad) } li.plan b,li.tier b { color:var(--main) }
 .add { color:var(--ok) } .del { color:var(--bad) } .actions { display:flex; gap:10px; margin:14px 0 0 }
+nav { margin-left:auto; display:flex; gap:8px } nav button { background:none; color:#fff; border-color:#5b6d64 }
+nav button[aria-pressed=true] { background:#fff; color:var(--ink) }
+[hidden] { display:none !important } #license { grid-column:1/-1 }
+.scroll { overflow-x:auto } table { border-collapse:collapse; width:100%; margin:14px 0 } th,td { text-align:left; padding:10px; border-top:1px solid var(--line); vertical-align:top }
+th { color:var(--soft); font-weight:600 } td.num { font-variant-numeric:tabular-nums } td:first-child { text-transform:capitalize; font-weight:600 }
+.tier { display:inline-block; white-space:nowrap; padding:2px 10px; border-radius:99px; color:#fff } .t1 { background:var(--ok) } .t2 { background:var(--wait) } .t3 { background:var(--bad) }
+.note { padding:10px 12px; border-left:4px solid var(--wait); background:#faf5ec; margin:12px 0 } .note.good { border-color:var(--ok); background:#e8f2ed }
+input { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:6px } progress { width:100%; accent-color:var(--main) }
+details { margin-top:12px } summary { cursor:pointer } .small { color:var(--soft); font-size:14px }
 @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); padding:14px } li { grid-template-columns:minmax(0,1fr); gap:2px } }
 </style>
-<header><h1>RunbookProof</h1><span>Tests runbooks, fixes the broken ones, asks before saving</span><span id="planner"></span></header>
+<header><h1>RunbookProof</h1><span>Tests runbooks, fixes the broken ones, asks before saving</span><span id="planner"></span>
+<nav><button id="tab-runs" aria-pressed="true">Runbooks</button><button id="tab-license" aria-pressed="false">Agent license</button></nav></header>
 <main>
-  <section>
+  <section id="side">
     <label for="case">Environment to test against</label>
     <select id="case"></select>
     <button class="main" id="start">Test the runbook</button>
     <div id="runs"></div>
   </section>
   <section id="detail" aria-live="polite"><h2>No run selected</h2>Choose an environment and test its runbook.</section>
+  <section id="license" hidden></section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const LABEL = { run:"Run", pass:"Passed", fail:"Failed", look:"Looked", plan:"Plan", refused:"Refused", undo:"Undo",
-  escalate:"Escalated", proof:"Proof", human:"Human" };
+  escalate:"Escalated", proof:"Proof", human:"Human", tier:"License" };
 const STATUS = { running:"Running", healthy:"Healthy", needs_review:"Needs your review", deciding:"Saving",
-  approved:"Approved", rejected:"Rejected", escalated:"Escalated to a human", failed:"Run failed" };
+  approved:"Approved", rejected:"Rejected", escalated:"Escalated to a human", failed:"Run failed",
+  auto_approved:"Saved by the agent", advice:"Advice only", withdrawn:"Reported as wrong" };
 let current = null, last = "";
 
 // textContent everywhere: command output is never treated as HTML
@@ -80,6 +92,14 @@ async function detail() {
     const send = approve => async () => { yes.disabled = no.disabled = true; await api(`/runs/${run.id}/decision`, { approve }).catch(e => alert(e.message)); refresh(); };
     yes.onclick = send(true); no.onclick = send(false); row.append(yes, no); parts.push(row);
   }
+  if (run.status === "auto_approved") {
+    const row = el("div", "", "actions"), wrong = el("button", "This fix is wrong");
+    wrong.onclick = async () => {
+      if (!confirm("Delete the saved runbook and lower the agent to Tier 3 for this kind of fix?")) return;
+      wrong.disabled = true; await api(`/runs/${run.id}/wrong`, {}).catch(e => alert(e.message)); refresh();
+    };
+    row.append(wrong); parts.push(row);
+  }
   const list = el("ol");
   for (const e of run.events) {
     const li = el("li", "", e.kind), box = el("div", e.text);
@@ -88,7 +108,67 @@ async function detail() {
   }
   $("detail").replaceChildren(...parts, list);
 }
-const refresh = () => Promise.all([overview(), detail()]).catch(e => console.error(e));
+const tag = (tier, text) => el("span", `Tier ${tier}${text ? ", " + text : ""}`, "tier t" + tier);
+let tab = "runs", lastLicense = "";
+async function license() {
+  if (tab !== "license") return;
+  const d = await api("/license"), now = JSON.stringify(d);
+  if (now === lastLicense) return;
+  const typed = $("signer") ? $("signer").value : "";
+  lastLicense = now;
+  const { latest, signed, exam } = d, parts = [el("h2", "Agent license"),
+    el("div", "How much freedom this agent has earned for each kind of fix. Tier 1: acts alone. Tier 2: a human approves. Tier 3: advice only.")];
+  if (exam.running) {
+    const bar = el("progress"); if (exam.total) { bar.max = exam.total; bar.value = exam.done; }
+    bar.setAttribute("aria-label", "Exam progress");
+    parts.push(el("p", exam.total ? `Exam running: ${exam.done} of ${exam.total}. Last: ${exam.last}` : "Exam starting"), bar);
+  }
+  if (exam.error) parts.push(el("div", "The exam stopped: " + exam.error, "note"));
+  if (!latest) parts.push(el("div", "No exam taken yet. Until one is taken and signed, a human approves every fix.", "note"));
+  else {
+    const stale = latest.fingerprint !== d.fingerprint, isSigned = !!latest.signed_by;
+    if (stale) parts.push(el("div", "The model, prompt or rules changed after this exam. Tier 1 is switched off until the agent passes again.", "note"));
+    else if (isSigned) parts.push(el("div", `Signed by ${latest.signed_by} on ${new Date(latest.signed_at).toLocaleString()}`, "note good"));
+    else parts.push(el("div", "Not signed. Lower tiers already apply. Higher tiers start only after a person signs.", "note"));
+    const table = el("table"), head = el("tr"), wrap = el("div", "", "scroll");
+    for (const h of ["Kind of fix", "Exam result", "Before", "In force now", "Right", "Asked for help", "Wrong", "Reason"]) head.append(el("th", h));
+    table.append(head);
+    for (const k of latest.kinds) {
+      const tr = el("tr"), exam = el("td"), before = el("td"), force = el("td"), f = d.in_force[k.kind];
+      exam.append(tag(k.tier)); before.append(k.was ? tag(k.was) : "None"); force.append(tag(f.tier, d.meaning[f.tier]));
+      tr.append(el("td", k.kind), exam, before, force, ...[k.right, k.missed, k.wrong].map(n => el("td", String(n), "num")), el("td", k.reason));
+      table.append(tr);
+    }
+    wrap.append(table); parts.push(wrap);
+    if (!isSigned && !stale) {
+      const row = el("div", "", "actions"), name = el("input"), ok = el("button", "Sign license", "main");
+      name.id = "signer"; name.placeholder = "Your name"; name.setAttribute("aria-label", "Your name"); name.value = typed;
+      ok.onclick = async () => { ok.disabled = true; await api("/license/sign", { license_id:latest.id, name:name.value })
+        .catch(e => alert(name.value.trim().length < 2 ? "Type your name first" : e.message)); lastLicense = ""; refresh(); };
+      row.append(name, ok); parts.push(row);
+    }
+    const more = el("details"), list = el("ol"); more.append(el("summary", `All ${latest.evidence.length} exam runs`));
+    for (const r of latest.evidence) {
+      const li = el("li", "", r.result === "ok" ? "pass" : "fail");
+      li.append(el("b", { ok:"Right", missed:"Asked", error:"Error" }[r.result] || "Wrong"), el("div", `${r.case} (${r.kinds.join(", ") || "healthy runbook"}): ${r.reason}`));
+      list.append(li);
+    }
+    more.append(list); parts.push(more);
+  }
+  const row = el("div", "", "actions"), go = el("button", latest ? "Run the exam again" : "Run the exam", latest ? "" : "main");
+  go.disabled = exam.running;
+  go.onclick = async () => { go.disabled = true; await api("/license/exam", {}).catch(e => alert(e.message)); lastLicense = ""; refresh(); };
+  row.append(go); parts.push(row, el("p", `Agent: ${d.planner}. Version: ${d.fingerprint}`, "small"));
+  $("license").replaceChildren(...parts);
+}
+function show(name) {
+  tab = name; lastLicense = "";
+  $("side").hidden = $("detail").hidden = name !== "runs"; $("license").hidden = name !== "license";
+  for (const t of ["runs", "license"]) $("tab-" + t).setAttribute("aria-pressed", t === name);
+  refresh();
+}
+$("tab-runs").onclick = () => show("runs"); $("tab-license").onclick = () => show("license");
+const refresh = () => Promise.all([overview(), detail(), license()]).catch(e => console.error(e));
 $("start").onclick = async () => {
   $("start").disabled = true;
   try { current = (await api("/runs", { case:$("case").value })).id; last = ""; await refresh(); }

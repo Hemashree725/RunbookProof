@@ -2,7 +2,7 @@
 import argparse
 import uuid
 
-from rbp import bench, lab, settings
+from rbp import bench, exam, lab, license, settings
 from rbp.agent import build_agent, start_state
 
 
@@ -32,6 +32,21 @@ def run_bench(args):
     return 1 if result["wrong_fixes"] else 0
 
 
+def run_exam(args):
+    """Grade the agent. The dashboard shows the result and asks for a signature."""
+    from rbp.store import Store
+    planner = settings.get_planner(args.planner)
+    grades, rows = exam.run(planner, args.repeats, lambda done, total, row: print(
+        f"{done:3}/{total} {row['result']:10} {row['case']:24} {', '.join(row['kinds'])}", flush=True))
+    (lab.ROOT / "work").mkdir(exist_ok=True)
+    Store(lab.ROOT / "work" / "runs.db").add_license(planner.name, license.fingerprint(planner), grades, rows)
+    print()
+    for g in grades:
+        print(f"Tier {g['tier']}  {g['kind']:9} {g['reason']}")
+    print("\nTo sign it: python main.py serve, then open the Agent license tab")
+    return 0
+
+
 def serve(args):
     import uvicorn
     from rbp.server import create_app
@@ -49,6 +64,9 @@ if __name__ == "__main__":
     p.set_defaults(run=check)
     commands.add_parser("lab", help="build the practice environments").set_defaults(run=make_lab)
     commands.add_parser("bench", help="measure the agent").set_defaults(run=run_bench)
+    p = commands.add_parser("exam", help="grade the agent for its license")
+    p.add_argument("--repeats", type=int, help="times to run each case (LLM only, default 3)")
+    p.set_defaults(run=run_exam)
     p = commands.add_parser("serve", help="open the dashboard")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(run=serve)

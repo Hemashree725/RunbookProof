@@ -1,6 +1,7 @@
 """Two ways to choose a fix: simple rules (the baseline) and an LLM with tools."""
 import difflib
 import json
+import os
 import re
 
 MAX_TOOL_CALLS = 10
@@ -18,6 +19,7 @@ def escalate(reason):
 class RulePlanner:
     """Swap the one unknown word in the command for the closest real name."""
     name = "rules"
+    deterministic = True
 
     def propose(self, step, failure, inspector, tried, log):
         command, output = step["command"], failure["output"]
@@ -93,10 +95,15 @@ def escalate_to_human(reason: str) -> str:
 
 
 class LLMPlanner:
+    deterministic = False
+
     def __init__(self, model):
         if isinstance(model, str):
             from langchain.chat_models import init_chat_model
-            self.name, model = model, init_chat_model(model)
+            from langchain_core.rate_limiters import InMemoryRateLimiter
+            per_minute = float(os.getenv("CALLS_PER_MINUTE", "10"))  # free API keys have a low limit
+            self.name, model = model, init_chat_model(
+                model, rate_limiter=InMemoryRateLimiter(requests_per_second=per_minute / 60))
         else:
             self.name = "test-model"
         self.model = model

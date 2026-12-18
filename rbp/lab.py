@@ -23,9 +23,9 @@ def sql(env, query, script=False):
         return rows
 
 
-def build(case):
+def build(case, folder=ENVS):
     """Create a fresh environment for a case and return its folder."""
-    env = ENVS / case["name"]
+    env = folder / case["name"]
     shutil.rmtree(env, ignore_errors=True)
     shutil.copytree(ROOT / "lab" / "env", env)
     (env / "data").mkdir()
@@ -39,6 +39,8 @@ def build(case):
             (env / args[0]).rename(env / args[1])
         elif kind == "write":
             (env / args[0]).write_text(args[1], encoding="utf-8")
+        elif kind == "repeat":
+            (env / args[0]).write_text(f"{args[1]}\n" * args[2], encoding="utf-8", newline="\n")
         elif kind == "replace":
             file = env / args[0]
             text = file.read_text(encoding="utf-8")
