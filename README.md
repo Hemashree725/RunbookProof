@@ -87,6 +87,19 @@ Result for the rule-based agent:
 | Files | 3 | Emptied the audit log (`audit-log-trap`) |
 | Config | 3 | Changed the wrong timeout (`idle-timeout-trap`) |
 
+Result for Gemini 3.5 Flash-Lite, 27 cases with 3 repeats (81 runs):
+
+| Kind of fix | Wrong fixes | Tier |
+|---|---|---|
+| Command | 0 | 2, a human approves |
+| Database | 0 | 2, a human approves |
+| Config | 2 | 3, advice only |
+| Files | 3 | 3, advice only |
+
+Gemini made no wrong fixes in the 20-case benchmark, but it did in the harder exam. This is why the license exists.
+
+**[Open the demo](https://hemashree725.github.io/RunbookProof/demo.html)** to try the license in your browser. It replays recorded runs of the rule-based agent (`make_demo.py`).
+
 ![License](docs/license.png)
 
 Rules that keep it safe:
@@ -100,7 +113,7 @@ The limits are in `license.yaml`. The three tiers are inspired by the approval t
 ## Results
 
 
-The benchmark uses the 20 cases in `bench/cases.yaml`. The LLM has not taken the 27-case license exam yet, so its numbers below say nothing about its tier.
+The benchmark uses the 20 cases in `bench/cases.yaml`. The license exam is harder, see below.
 
 `python main.py bench --planner rules` and `python main.py bench --planner llm` run 20 cases against PayDesk, a small payments service in `lab/`. Each case is checked by a hidden test the agent never sees.
 
